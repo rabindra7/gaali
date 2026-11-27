@@ -170,12 +170,17 @@ function speak(text) {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   const voices = window.speechSynthesis.getVoices();
-  // Prefer Indian Hindi/English voices so Assamese/Hindi words sound natural
-  const indianVoice = voices.find((v) => /hi-IN|bn-IN|en-IN/i.test(v.lang));
-  if (indianVoice) utter.voice = indianVoice;
-  utter.lang = indianVoice ? indianVoice.lang : "hi-IN";
-  utter.rate = 0.98;
-  utter.pitch = 1.05;
+
+  // Prioritize Indian Male voices (Prabhat, Ravi, Madhur, Hemant, Rishi, or generic Male)
+  const maleVoice =
+    voices.find((v) => /hi-IN|en-IN/i.test(v.lang) && /prabhat|ravi|madhur|hemant|rishi|male|man/i.test(v.name)) ||
+    voices.find((v) => /male|david|mark|alex|daniel|rishi|ravi|prabhat/i.test(v.name)) ||
+    voices.find((v) => /hi-IN|en-IN/i.test(v.lang));
+
+  if (maleVoice) utter.voice = maleVoice;
+  utter.lang = maleVoice ? maleVoice.lang : "en-IN";
+  utter.rate = 0.96;
+  utter.pitch = 0.85; // Lower pitch for deeper male tone
   window.speechSynthesis.speak(utter);
 }
 
@@ -278,7 +283,6 @@ add(greeting, "bot", false);
 $("enter").addEventListener("click", () => {
   $("gate").hidden = true;
   box.focus();
-  // Tapping "I am 18+, let me in" unlocks mobile audio playback
   if (voiceEnabled) speak(greeting);
 });
 </script>

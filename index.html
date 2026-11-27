@@ -9,7 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* layout: one-screen chat, header + scrolling thread + input bar */
   --ink: #12142b;
   --panel: #1c1f3f;
   --fire: #ff4d2e;
@@ -99,19 +98,16 @@ form { display: flex; gap: 8px; padding: 8px 16px 16px; }
 </div>
 
 <script>
-/* ---------- EDIT THIS PART: add your own words and lines ---------- */
-// Insult words. Keep them generic. No words aimed at castes, religions or communities.
 const WORDS = ["boka", "goru", "kukur", "bandor", "pagol", "gadha", "bhoot", "murkh", "buddhu", "hanhor", "gahori", "kukuror powali"];
 
-// Extreme words. Only used on "Full tamasha". Add your own here.
 const EXTREME = [
   "bokachoda", "gandu", "chutiya", "harami", "haramjada", "nalayak",
-  "bhatarsuda", "kukursuda", "gorusuda", "bandorsuda", "bokasuda","sudurbhai",
+  "bhatarsuda", "kukursuda", "gorusuda", "bandorsuda", "bokasuda",
+  "sudurbhai",
   "lutura", "luturi", "sinali", "sutmaroni",
   "kela", "set", "setor baal", "baal", "bus", "sut", "koti", "gu", "mut"
 ];
 
-// Extreme lines. {x} is a random extreme word.
 const EXTREME_LINES = [
   "Chup kor {x}, mukh bondho kor!",
   "Tai ek number {x} ase, {w} kotuwa.",
@@ -129,7 +125,6 @@ const EXTREME_LINES = [
   "Tur dore {x} moi koti nedekhu, {w}."
 ];
 
-// Lines with {w} (a random word) and {n} (the user's name, if they gave one).
 const LINES = [
   "Chup kor, {w}!",
   "Ki hol {w}? Mathat gobor ase neki?",
@@ -143,7 +138,6 @@ const LINES = [
   "Ohhoi {w}, tur kheyal ase ne nai?"
 ];
 
-// Extra lines picked when your message contains one of these keywords.
 const REACTIONS = [
   { keys: ["hi", "hello", "hey", "namaskar", "nomoskar"], lines: ["Hello kiba, {w}! Ki lagise?", "Hi hi, {w}. Ahilei ne?", "Ahi goli, {w}. Bohok."] },
   { keys: ["bye", "tata", "jau", "goodbye"], lines: ["Jabi jabi, {w}. Eku mis nokorim.", "Bye {w}, dorja bondho kori jabi."] },
@@ -155,7 +149,6 @@ const REACTIONS = [
 ];
 
 const QUICK = ["hi himan", "hi saikia", "hi emon", "hi bibhu", "hi upa", "hi lelo"];
-/* ------------------------------------------------------------------ */
 
 const $ = (id) => document.getElementById(id);
 const thread = $("thread"), box = $("box");

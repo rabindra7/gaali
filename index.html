@@ -104,3 +104,307 @@ form { display: flex; gap: 8px; padding: 8px 16px 16px; }
     <button class="send" type="submit">Send</button>
   </form>
 </div>
+
+<script>
+const WORDS = ["boka", "goru", "kukur", "bandor", "pagol", "gadha", "bhoot", "murkh", "buddhu", "hanhor", "gahori", "kukuror powali"];
+
+const EXTREME = [
+  "bokachoda", "gandu", "chutiya", "harami", "haramjada", "nalayak",
+  "bhatarsuda", "kukursuda", "gorusuda", "bandorsuda", "bokasuda",
+  "sudurbhai",
+  "lutura", "luturi", "sinali", "sutmaroni",
+  "kela", "set", "setor baal", "baal", "bus", "sut", "koti", "gu", "mut"
+];
+
+// Dedicated rhythmic roasts for specific names (rotates randomly so it never gets boring)
+const NAME_RHYMES = {
+  upa: [
+    "Upa gandhi koni supaa!",
+    "Upa, mathat marim boka-supa, ekdom chupaa!",
+    "Upa bhai, gu khai khai pet fulaai!",
+    "Upa, tur kotha huni goru-e kore dupaa-dupaa!"
+  ],
+  himan: [
+    "Himan, mukhot nai ekta-o daant, korise beimaan!",
+    "Himan, {x} hoi furi ase, nai eku kaam-kaan!",
+    "Himan, bhat khai khai pet hol dhiman!",
+    "Himan, tur dore {w} moi dekha nai ekhon!"
+  ],
+  saikia: [
+    "Saikia, {w} hoi furi ase rasta-ghat bhangiya!",
+    "Saikia, mathat gobor bhori ase thakiya!",
+    "Saikia, gu kha bhat-dal logot miliya!",
+    "Saikia, chup kor {x}, mukh bondho koriya!"
+  ],
+  emon: [
+    "Emon, {x} hoi jonom loisa, nai eku gun!",
+    "Emon, matha khali jemon-temon, korise kemon!",
+    "Emon, muti dim tur oporot, bhag ekhon!",
+    "Emon, tur dore {w} aru nai tribhuvon!"
+  ],
+  bibhu: [
+    "Bibhu, mathat gobor aru petot bhori ase gu!",
+    "Bibhu, {x} hoi furi ase, korise ki tu?",
+    "Bibhu, kukur-e kamuribo, jabi ekhon thu!",
+    "Bibhu, tur dore {w} moi nedekhu, chup kor tu!"
+  ],
+  lelo: [
+    "Lelo, {x} hoi furi ase, matha pura dhelo!",
+    "Lelo, gu kha aru mukh bondho kori pelo!",
+    "Lelo, tur kotha huni bandor-e kore khelo!",
+    "Lelo, jabi nai jabi {w}, korise ki jhamelo!"
+  ]
+};
+
+// Intelligent auto-rhyme generator for ANY other name typed by the user
+function makeAutoRhyme(rawName) {
+  const name = rawName.charAt(0).toUpperCase() + rawName.slice(1).toLowerCase();
+  const low = name.toLowerCase();
+
+  const pools = {
+    a: [
+      `${name} gandhi koni supaa!`,
+      `${name}, mathat marim jhaaru-supaa, ekdom chupaa!`,
+      `${name}, gu kha aru bhat logot mila!`,
+      `${name}, tur dore {w} moi dekha nai kela!`
+    ],
+    i: [
+      `${name}, mukhot marim siki, {x} hoi furi ase thiki!`,
+      `${name}, mathat gobor bhori ase likhi!`,
+      `${name}, bhat khai khai pet hol phiki, chup kor {w}!`,
+      `${name}, tur dore {w} moi dekha nai dekhi!`
+    ],
+    u: [
+      `${name}, petot bhori ase gu, chup kor {x} tu!`,
+      `${name}, kukur-e kamuribo, bhag ekhon thu!`,
+      `${name}, {w} hoi furi ase, korise ki tu?`,
+      `${name}, muti dim tur oporot, jabi ekhon thu!`
+    ],
+    o: [
+      `${name}, matha pura dhelo, gu khai khai khelo!`,
+      `${name}, {x} hoi furi ase, korise ki jhamelo!`,
+      `${name}, chup kor {w}, mukh bondho kori pelo!`,
+      `${name}, tur kotha huni bandor-e kore khelo!`
+    ],
+    an: [
+      `${name}, {x} hoi furi ase, nai eku kaam-kaan!`,
+      `${name}, mukhot nai ekta-o daant, korise beimaan!`,
+      `${name}, tur dore {w} aru nai eikhon jaan!`,
+      `${name}, bhat khai khai pet hol dhiman!`
+    ],
+    default: [
+      `${name}, {x} hoi furi ase, nai eku kaam!`,
+      `${name}, mathat gobor bhori ase, bodnaam tur naam!`,
+      `${name}, gu kha {w}, korise ki tamasha-kaam!`,
+      `${name}, chup kor {x}, rasta-ghatot nokoribi jaam!`
+    ]
+  };
+
+  let bucket = pools.default;
+  if (/(an|on|in|en)$/.test(low)) bucket = pools.an;
+  else if (/[a]$/.test(low)) bucket = pools.a;
+  else if (/[iey]$/.test(low)) bucket = pools.i;
+  else if (/[u]$/.test(low)) bucket = pools.u;
+  else if (/[o]$/.test(low)) bucket = pools.o;
+
+  return fill(pick(bucket));
+}
+
+const EXTREME_LINES = [
+  "Chup kor {x}, mukh bondho kor!",
+  "Tai ek number {x} ase, {w} kotuwa.",
+  "Jabi nai jabi, {x}? Mor kaam nai tur logot.",
+  "Ki koi ase {x}? Kan nai neki, {w}!",
+  "Tur dore {x} aru {w} dui pratha nai.",
+  "{n}, tai {x} hoi jonom loisa, mor kisu kobo nalage.",
+  "Ohhoi {x}, bhag ekhan thekei!",
+  "Gu kha, {x}!",
+  "Moriboloi jowa, {x}. Kou nai kou.",
+  "Setor kotha nokoba, {x}.",
+  "Muti dim tur, {x}!",
+  "Kela ki kori ase, {x}? Chup kor!",
+  "Baal! {n}, tai ek number {x}.",
+  "Tur dore {x} moi koti nedekhu, {w}."
+];
+
+const LINES = [
+  "Chup kor, {w}!",
+  "Ki hol {w}? Mathat gobor ase neki?",
+  "Tai ek number {w} ase.",
+  "Jabi ekhon, {w}.",
+  "{n}, tur dore {w} moi aru nedekhu.",
+  "Eibar kotha koli, {w}, kan pati huni loba.",
+  "Ki koi ase {w}? Aru ekbar kou.",
+  "Tur matha khali, {w}.",
+  "Bhal kotha koi lobi, {w}.",
+  "Ohhoi {w}, tur kheyal ase ne nai?"
+];
+
+const REACTIONS = [
+  { keys: ["hi", "hello", "hey", "namaskar", "nomoskar"], lines: ["Hello kiba, {w}! Ki lagise?", "Hi hi, {w}. Ahilei ne?", "Ahi goli, {w}. Bohok."] },
+  { keys: ["bye", "tata", "jau", "goodbye"], lines: ["Jabi jabi, {w}. Eku mis nokorim.", "Bye {w}, dorja bondho kori jabi."] },
+  { keys: ["sorry", "maaf", "khoma"], lines: ["Sorry koi ki hobo, {w}? Aru ekbar kou.", "Maaf nai {w}, tur nam rakhilu {w}."] },
+  { keys: ["love", "bhal pau", "mur priyo"], lines: ["Aiyo, {w} ki koi ase!", "Moi bhal nopau, {w}. Bondho kor."] },
+  { keys: ["name", "naam", "nam"], lines: ["Tur nam {w} hobo kio?", "Nam janiba lagena {w}, kotha ki ase koi del."] },
+  { keys: ["food", "khana", "bhat", "khabo", "pitha"], lines: ["Khali khai thake, {w}.", "Bhat khai thaka {w}, matha khali."] },
+  { keys: ["exam", "padh", "study", "college", "school"], lines: ["Padhibo nuwarili {w}, ki exam diba?", "Study kor {w}, moi tur biya nokorim."] }
+];
+
+const QUICK = ["hi himan", "hi saikia", "hi emon", "hi bibhu", "hi upa", "hi lelo"];
+
+const $ = (id) => document.getElementById(id);
+const thread = $("thread"), box = $("box");
+let userName = "";
+let voiceEnabled = true;
+let lastReply = "";
+
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+
+  const maleVoice =
+    voices.find((v) => /hi-IN|en-IN/i.test(v.lang) && /prabhat|ravi|madhur|hemant|rishi|male|man/i.test(v.name)) ||
+    voices.find((v) => /male|david|mark|alex|daniel|rishi|ravi|prabhat/i.test(v.name)) ||
+    voices.find((v) => /hi-IN|en-IN/i.test(v.lang));
+
+  if (maleVoice) utter.voice = maleVoice;
+  utter.lang = maleVoice ? maleVoice.lang : "en-IN";
+  utter.rate = 0.96;
+  utter.pitch = 0.85;
+  window.speechSynthesis.speak(utter);
+}
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+function fill(tpl) {
+  return tpl.replace(/\{w\}/g, () => pick(WORDS)).replace(/\{x\}/g, () => pick(EXTREME)).replace(/\{n\}/g, userName || pick(WORDS));
+}
+
+function makeReply(text) {
+  const t = text.toLowerCase().trim();
+  const nameHit = t.match(/(?:mur nam|my name is|moi|i am|i'm|hi|hello|hey|oi|ohhoi)\s+([a-zA-Zঀ-৿]{2,20})/);
+  const stopWords = new Set(["bro", "bhai", "friend", "bot", "sir", "there", "yaar", "dost", "kela"]);
+  let detectedName = "";
+
+  if (nameHit && !stopWords.has(nameHit[1])) {
+    detectedName = nameHit[1];
+    userName = detectedName.charAt(0).toUpperCase() + detectedName.slice(1);
+  }
+
+  const level = Number($("level").value);
+  let out = "";
+
+  // Try up to 5 times so we never repeat the exact same reply twice in a row
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (detectedName) {
+      const key = detectedName.toLowerCase();
+      if (NAME_RHYMES[key]) {
+        out = fill(pick(NAME_RHYMES[key]));
+      } else {
+        out = makeAutoRhyme(detectedName);
+      }
+      if (level >= 2) {
+        out += " " + fill(pick(level === 3 ? EXTREME_LINES : LINES));
+      }
+    } else {
+      const words = t.split(/[^a-zঀ-৿]+/);
+      const hit = REACTIONS.find((r) => r.keys.some((k) => k.includes(" ") ? t.includes(k) : words.includes(k)));
+      out = fill(pick(level === 3 ? EXTREME_LINES : (hit ? hit.lines : LINES)));
+
+      const used = new Set([out]);
+      for (let i = 1; i < level; i++) {
+        let extra = fill(pick(level === 3 ? EXTREME_LINES : LINES));
+        if (!used.has(extra)) { out += " " + extra; used.add(extra); }
+      }
+    }
+    if (out !== lastReply) break;
+  }
+
+  lastReply = out;
+  return out;
+}
+
+function add(text, who, autoSpeak = true) {
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  if (who === "bot") {
+    const actions = document.createElement("div");
+    actions.className = "msg-actions";
+
+    const listenBtn = document.createElement("button");
+    listenBtn.type = "button";
+    listenBtn.className = "speak-link";
+    listenBtn.textContent = "🔊 Listen";
+    listenBtn.addEventListener("click", () => speak(text));
+
+    const a = document.createElement("a");
+    a.href = "https://api.whatsapp.com/send?text=" + encodeURIComponent(text);
+    a.textContent = "Send on WhatsApp";
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+
+    a.addEventListener("click", (e) => {
+      if (navigator.share) {
+        e.preventDefault();
+        navigator.share({ text: text }).catch(() => {});
+      }
+    });
+
+    actions.appendChild(listenBtn);
+    actions.appendChild(a);
+    d.appendChild(actions);
+
+    if (autoSpeak && voiceEnabled) speak(text);
+  }
+  thread.appendChild(d);
+  thread.scrollTop = thread.scrollHeight;
+  return d;
+}
+
+function send(text) {
+  text = text.trim();
+  if (!text) return;
+  add(text, "me");
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.textContent = "Bot is getting angry...";
+  thread.appendChild(typing);
+  thread.scrollTop = thread.scrollHeight;
+  setTimeout(() => { typing.remove(); add(makeReply(text), "bot", true); }, 500 + Math.random() * 600);
+}
+
+$("voiceToggle").addEventListener("click", () => {
+  voiceEnabled = !voiceEnabled;
+  const btn = $("voiceToggle");
+  btn.textContent = voiceEnabled ? "🔊 On" : "🔇 Off";
+  btn.classList.toggle("off", !voiceEnabled);
+  if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+});
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); const v = box.value; box.value = ""; send(v); });
+
+QUICK.forEach((q) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = q;
+  b.addEventListener("click", () => send(q));
+  $("quick").appendChild(b);
+});
+
+const greeting = "Ki lagise tur? Kiba kou, {w}.".replace("{w}", pick(WORDS));
+add(greeting, "bot", false);
+
+$("enter").addEventListener("click", () => {
+  $("gate").hidden = true;
+  box.focus();
+  if (voiceEnabled) speak(greeting);
+});
+</script>
+</body>
+</html>

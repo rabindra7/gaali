@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaali Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: one-screen chat, header + scrolling thread + input bar */
+  --ink: #12142b;
+  --panel: #1c1f3f;
+  --fire: #ff4d2e;
+  --sun: #ffd23f;
+  --paper: #f4f1ff;
+  --mute: #9aa0d0;
+  --display: "Bowlby One", "Impact", sans-serif;
+  --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); font-size: 16px; }
+button, input, select { font: inherit; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+.app { height: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; }
+
+header { padding: 14px 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--panel); }
+h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.7rem; letter-spacing: .5px; color: var(--sun); text-wrap: balance; }
+h1 span { color: var(--fire); }
+.sub { margin: 2px 0 0; font-size: .8rem; color: var(--mute); }
+.level { display: flex; flex-direction: column; gap: 2px; font-size: .72rem; color: var(--mute); }
+.level select { background: var(--panel); color: var(--paper); border: 2px solid var(--fire); border-radius: 8px; padding: 6px 8px; }
+
+#thread { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 82%; padding: 10px 14px; border-radius: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.msg.me { align-self: flex-end; background: var(--paper); color: var(--ink); border-bottom-right-radius: 4px; }
+.msg.bot { align-self: flex-start; background: var(--sun); color: var(--ink); font-weight: 700; border-bottom-left-radius: 4px; }
+.msg.bot a { display: inline-block; margin-top: 6px; font-size: .75rem; font-weight: 500; color: var(--ink); opacity: .75; }
+.typing { align-self: flex-start; color: var(--mute); font-size: .85rem; }
+
+.quick { display: flex; gap: 8px; padding: 0 16px 8px; overflow-x: auto; }
+.quick button { flex: none; background: var(--panel); color: var(--paper); border: 1px solid var(--mute); border-radius: 999px; padding: 6px 12px; font-size: .8rem; cursor: pointer; }
+.quick button:hover { border-color: var(--sun); }
+
+form { display: flex; gap: 8px; padding: 8px 16px 16px; }
+#box { flex: 1; min-width: 0; background: var(--panel); color: var(--paper); border: 2px solid var(--panel); border-radius: 12px; padding: 12px 14px; }
+#box:focus { border-color: var(--fire); outline: none; }
+.send { background: var(--fire); color: #fff; border: 0; border-radius: 12px; padding: 0 20px; font-weight: 700; cursor: pointer; }
+.send:hover { background: #ff6a4f; }
+
+#gate { position: fixed; inset: 0; background: var(--ink); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 10; }
+#gate[hidden] { display: none; }
+.gate-card { max-width: 380px; text-align: center; border: 3px solid var(--fire); border-radius: 20px; padding: 28px 22px; background: var(--panel); }
+.gate-card h2 { font-family: var(--display); font-weight: 400; color: var(--sun); margin: 0 0 10px; font-size: 1.8rem; }
+.gate-card p { margin: 0 0 18px; color: var(--mute); line-height: 1.5; }
+.gate-card button { background: var(--fire); color: #fff; border: 0; border-radius: 12px; padding: 12px 22px; font-weight: 700; cursor: pointer; }
+
+@media (prefers-reduced-motion: no-preference) { .msg { animation: pop .18s ease-out; } }
+@keyframes pop { from { transform: translateY(6px); opacity: .4; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gate-card">
+    <h2>18+ only</h2>
+    <p>This bot replies to everything with insults. It is a joke bot that throws words at you at random. Continue only if you are 18 or older and can laugh at yourself.</p>
+    <button id="enter" type="button">I am 18+, let me in</button>
+  </div>
+</div>
+
+<div class="app">
+  <header>
+    <div>
+      <h1>Gaali <span>Bot</span></h1>
+      <p class="sub">Ask anything politely. It only replies with gaali.</p>
+    </div>
+    <label class="level" for="level">Craziness
+      <select id="level">
+        <option value="1">Mild</option>
+        <option value="2">Medium</option>
+        <option value="3" selected>Full tamasha (extreme)</option>
+      </select>
+    </label>
+  </header>
+
+  <div id="thread" aria-live="polite"></div>
+
+  <div class="quick" id="quick"></div>
+
+  <form id="form" autocomplete="off">
+    <input id="box" type="text" placeholder="Type something..." aria-label="Your message" maxlength="200">
+    <button class="send" type="submit">Send</button>
+  </form>
+</div>
+
+<script>
+/* ---------- EDIT THIS PART: add your own words and lines ---------- */
+// Insult words. Keep them generic. No words aimed at castes, religions or communities.
+const WORDS = ["boka", "goru", "kukur", "bandor", "pagol", "gadha", "bhoot", "murkh", "buddhu", "hanhor", "gahori", "kukuror powali"];
+
+// Extreme words. Only used on "Full tamasha". Add your own here.
+const EXTREME = [
+  "bokachoda", "gandu", "chutiya", "harami", "haramjada", "nalayak",
+  "marsudai", "maksudai", "bhonisudai", "boineksudai",
+  "rendir putek", "rendir jiyek", "sudanir putek", "sudurbhai",
+  "lutura", "luturi", "sinali", "sutmaroni",
+  "kela", "set", "setor baal", "baal", "bus", "sut", "koti", "gu", "mut"
+];
+
+// Extreme lines. {x} is a random extreme word.
+const EXTREME_LINES = [
+  "Chup kor {x}, mukh bondho kor!",
+  "Tai ek number {x} ase, {w} kotuwa.",
+  "Jabi nai jabi, {x}? Mor kaam nai tur logot.",
+  "Ki koi ase {x}? Kan nai neki, {w}!",
+  "Tur dore {x} aru {w} dui pratha nai.",
+  "{n}, tai {x} hoi jonom loisa, mor kisu kobo nalage.",
+  "Ohhoi {x}, bhag ekhan thekei!",
+  "Gu kha, {x}!",
+  "Moriboloi jowa, {x}. Kou nai kou.",
+  "Setor kotha nokoba, {x}.",
+  "Muti dim tur, {x}!",
+  "Kela ki kori ase, {x}? Chup kor!",
+  "Baal! {n}, tai ek number {x}.",
+  "Tur dore {x} moi koti nedekhu, {w}."
+];
+
+// Lines with {w} (a random word) and {n} (the user's name, if they gave one).
+const LINES = [
+  "Chup kor, {w}!",
+  "Ki hol {w}? Mathat gobor ase neki?",
+  "Tai ek number {w} ase.",
+  "Jabi ekhon, {w}.",
+  "{n}, tur dore {w} moi aru nedekhu.",
+  "Eibar kotha koli, {w}, kan pati huni loba.",
+  "Ki koi ase {w}? Aru ekbar kou.",
+  "Tur matha khali, {w}.",
+  "Bhal kotha koi lobi, {w}.",
+  "Ohhoi {w}, tur kheyal ase ne nai?"
+];
+
+// Extra lines picked when your message contains one of these keywords.
+const REACTIONS = [
+  { keys: ["hi", "hello", "hey", "namaskar", "nomoskar"], lines: ["Hello kiba, {w}! Ki lagise?", "Hi hi, {w}. Ahilei ne?", "Ahi goli, {w}. Bohok."] },
+  { keys: ["bye", "tata", "jau", "goodbye"], lines: ["Jabi jabi, {w}. Eku mis nokorim.", "Bye {w}, dorja bondho kori jabi."] },
+  { keys: ["sorry", "maaf", "khoma"], lines: ["Sorry koi ki hobo, {w}? Aru ekbar kou.", "Maaf nai {w}, tur nam rakhilu {w}."] },
+  { keys: ["love", "bhal pau", "mur priyo"], lines: ["Aiyo, {w} ki koi ase!", "Moi bhal nopau, {w}. Bondho kor."] },
+  { keys: ["name", "naam", "nam"], lines: ["Tur nam {w} hobo kio?", "Nam janiba lagena {w}, kotha ki ase koi del."] },
+  { keys: ["food", "khana", "bhat", "khabo", "pitha"], lines: ["Khali khai thake, {w}.", "Bhat khai thaka {w}, matha khali."] },
+  { keys: ["exam", "padh", "study", "college", "school"], lines: ["Padhibo nuwarili {w}, ki exam diba?", "Study kor {w}, moi tur biya nokorim."] }
+];
+
+const QUICK = ["hi", "hello"];
+/* ------------------------------------------------------------------ */
+
+const $ = (id) => document.getElementById(id);
+const thread = $("thread"), box = $("box");
+let userName = "";
+
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+function fill(tpl) {
+  return tpl.replace(/\{w\}/g, () => pick(WORDS)).replace(/\{x\}/g, () => pick(EXTREME)).replace(/\{n\}/g, userName || pick(WORDS));
+}
+
+function makeReply(text) {
+  const t = text.toLowerCase();
+  const nameHit = t.match(/(?:mur nam|my name is|moi|i am|i'm)\s+([a-zA-Zঀ-৿]{2,20})/);
+  if (nameHit) userName = nameHit[1].charAt(0).toUpperCase() + nameHit[1].slice(1);
+
+  const words = t.split(/[^a-zঀ-৿]+/);
+  const hit = REACTIONS.find((r) => r.keys.some((k) => k.includes(" ") ? t.includes(k) : words.includes(k)));
+  const level = Number($("level").value);
+  let out = fill(pick(level === 3 ? EXTREME_LINES : (hit ? hit.lines : LINES)));
+
+  const used = new Set([out]);
+  for (let i = 1; i < level; i++) {
+    let extra = fill(pick(level === 3 ? EXTREME_LINES : LINES));
+    if (!used.has(extra)) { out += " " + extra; used.add(extra); }
+  }
+  return out;
+}
+
+function add(text, who) {
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  if (who === "bot") {
+    const a = document.createElement("a");
+    a.href = "https://wa.me/?text=" + encodeURIComponent(text);
+    a.textContent = "Send on WhatsApp";
+    a.target = "_blank"; a.rel = "noopener";
+    d.appendChild(document.createElement("br"));
+    d.appendChild(a);
+  }
+  thread.appendChild(d);
+  thread.scrollTop = thread.scrollHeight;
+  return d;
+}
+
+function send(text) {
+  text = text.trim();
+  if (!text) return;
+  add(text, "me");
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.textContent = "Bot is getting angry...";
+  thread.appendChild(typing);
+  thread.scrollTop = thread.scrollHeight;
+  setTimeout(() => { typing.remove(); add(makeReply(text), "bot"); }, 500 + Math.random() * 600);
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); const v = box.value; box.value = ""; send(v); });
+
+QUICK.forEach((q) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = q;
+  b.addEventListener("click", () => send(q));
+  $("quick").appendChild(b);
+});
+
+$("enter").addEventListener("click", () => { $("gate").hidden = true; box.focus(); });
+add("Ki lagise tur? Kiba kou, {w}.".replace("{w}", pick(WORDS)), "bot");
+</script>
+</body>
+</html>

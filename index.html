@@ -27,18 +27,23 @@ button, input, select { font: inherit; }
 
 .app { height: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; }
 
-header { padding: 14px 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--panel); }
-h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.7rem; letter-spacing: .5px; color: var(--sun); text-wrap: balance; }
+header { padding: 14px 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 2px solid var(--panel); }
+h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.6rem; letter-spacing: .5px; color: var(--sun); text-wrap: balance; }
 h1 span { color: var(--fire); }
-.sub { margin: 2px 0 0; font-size: .8rem; color: var(--mute); }
+.sub { margin: 2px 0 0; font-size: .78rem; color: var(--mute); }
+.controls { display: flex; align-items: flex-end; gap: 8px; }
 .level { display: flex; flex-direction: column; gap: 2px; font-size: .72rem; color: var(--mute); }
 .level select { background: var(--panel); color: var(--paper); border: 2px solid var(--fire); border-radius: 8px; padding: 6px 8px; }
+.voice-btn { background: var(--panel); color: var(--sun); border: 2px solid var(--sun); border-radius: 8px; padding: 6px 10px; font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.voice-btn.off { color: var(--mute); border-color: var(--mute); }
 
 #thread { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .msg { max-width: 82%; padding: 10px 14px; border-radius: 16px; line-height: 1.4; overflow-wrap: anywhere; }
 .msg.me { align-self: flex-end; background: var(--paper); color: var(--ink); border-bottom-right-radius: 4px; }
 .msg.bot { align-self: flex-start; background: var(--sun); color: var(--ink); font-weight: 700; border-bottom-left-radius: 4px; }
-.msg.bot a { display: inline-block; margin-top: 6px; font-size: .75rem; font-weight: 500; color: var(--ink); opacity: .75; }
+.msg-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; font-size: .75rem; font-weight: 600; }
+.msg.bot a, .speak-link { color: var(--ink); opacity: .75; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.msg.bot a:hover, .speak-link:hover { opacity: 1; }
 .typing { align-self: flex-start; color: var(--mute); font-size: .85rem; }
 
 .quick { display: flex; gap: 8px; padding: 0 16px 8px; overflow-x: auto; }
@@ -76,15 +81,18 @@ form { display: flex; gap: 8px; padding: 8px 16px 16px; }
   <header>
     <div>
       <h1>Gaali <span>Bot</span></h1>
-      <p class="sub">Ask anything politely. It only replies with gaali.</p>
+      <p class="sub">Ask anything politely. It speaks gaali back.</p>
     </div>
-    <label class="level" for="level">Craziness
-      <select id="level">
-        <option value="1">Mild</option>
-        <option value="2">Medium</option>
-        <option value="3" selected>Full tamasha (extreme)</option>
-      </select>
-    </label>
+    <div class="controls">
+      <button id="voiceToggle" class="voice-btn" type="button" title="Toggle auto-speak">🔊 On</button>
+      <label class="level" for="level">Craziness
+        <select id="level">
+          <option value="1">Mild</option>
+          <option value="2">Medium</option>
+          <option value="3" selected>Full tamasha</option>
+        </select>
+      </label>
+    </div>
   </header>
 
   <div id="thread" aria-live="polite"></div>
@@ -153,8 +161,27 @@ const QUICK = ["hi himan", "hi saikia", "hi emon", "hi bibhu", "hi upa", "hi lel
 const $ = (id) => document.getElementById(id);
 const thread = $("thread"), box = $("box");
 let userName = "";
+let voiceEnabled = true;
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+  // Prefer Indian Hindi/English voices so Assamese/Hindi words sound natural
+  const indianVoice = voices.find((v) => /hi-IN|bn-IN|en-IN/i.test(v.lang));
+  if (indianVoice) utter.voice = indianVoice;
+  utter.lang = indianVoice ? indianVoice.lang : "hi-IN";
+  utter.rate = 0.98;
+  utter.pitch = 1.05;
+  window.speechSynthesis.speak(utter);
+}
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
 
 function fill(tpl) {
   return tpl.replace(/\{w\}/g, () => pick(WORDS)).replace(/\{x\}/g, () => pick(EXTREME)).replace(/\{n\}/g, userName || pick(WORDS));
@@ -178,11 +205,20 @@ function makeReply(text) {
   return out;
 }
 
-function add(text, who) {
+function add(text, who, autoSpeak = true) {
   const d = document.createElement("div");
   d.className = "msg " + who;
   d.textContent = text;
   if (who === "bot") {
+    const actions = document.createElement("div");
+    actions.className = "msg-actions";
+
+    const listenBtn = document.createElement("button");
+    listenBtn.type = "button";
+    listenBtn.className = "speak-link";
+    listenBtn.textContent = "🔊 Listen";
+    listenBtn.addEventListener("click", () => speak(text));
+
     const a = document.createElement("a");
     a.href = "https://api.whatsapp.com/send?text=" + encodeURIComponent(text);
     a.textContent = "Send on WhatsApp";
@@ -196,8 +232,11 @@ function add(text, who) {
       }
     });
 
-    d.appendChild(document.createElement("br"));
-    d.appendChild(a);
+    actions.appendChild(listenBtn);
+    actions.appendChild(a);
+    d.appendChild(actions);
+
+    if (autoSpeak && voiceEnabled) speak(text);
   }
   thread.appendChild(d);
   thread.scrollTop = thread.scrollHeight;
@@ -213,8 +252,16 @@ function send(text) {
   typing.textContent = "Bot is getting angry...";
   thread.appendChild(typing);
   thread.scrollTop = thread.scrollHeight;
-  setTimeout(() => { typing.remove(); add(makeReply(text), "bot"); }, 500 + Math.random() * 600);
+  setTimeout(() => { typing.remove(); add(makeReply(text), "bot", true); }, 500 + Math.random() * 600);
 }
+
+$("voiceToggle").addEventListener("click", () => {
+  voiceEnabled = !voiceEnabled;
+  const btn = $("voiceToggle");
+  btn.textContent = voiceEnabled ? "🔊 On" : "🔇 Off";
+  btn.classList.toggle("off", !voiceEnabled);
+  if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+});
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); const v = box.value; box.value = ""; send(v); });
 
@@ -225,8 +272,15 @@ QUICK.forEach((q) => {
   $("quick").appendChild(b);
 });
 
-$("enter").addEventListener("click", () => { $("gate").hidden = true; box.focus(); });
-add("Ki lagise tur? Kiba kou, {w}.".replace("{w}", pick(WORDS)), "bot");
+const greeting = "Ki lagise tur? Kiba kou, {w}.".replace("{w}", pick(WORDS));
+add(greeting, "bot", false);
+
+$("enter").addEventListener("click", () => {
+  $("gate").hidden = true;
+  box.focus();
+  // Tapping "I am 18+, let me in" unlocks mobile audio playback
+  if (voiceEnabled) speak(greeting);
+});
 </script>
 </body>
 </html>
